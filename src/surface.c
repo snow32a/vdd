@@ -1,0 +1,41 @@
+#include <vdd.h>
+#include <stdlib.h>
+VDD_Surface* VDD_CreateSurface(int init_w, int init_h){
+    if(!nBackends){
+        return NULL;
+    }
+    VDD_Backend* best_candidate = &backends[0];
+    for(int i = 0; i<nBackends; i++){
+        if(backends[i].score>best_candidate->score){
+            best_candidate = &backends[i];
+        }
+    }
+    VDD_Surface* surface = malloc(sizeof(VDD_Surface));
+    *surface=(VDD_Surface){0};
+    surface->backend = best_candidate;
+    surface->w = init_w;
+    surface->h = init_h;
+    best_candidate->Init(surface);
+    return surface;
+}
+void VDD_PushOp(VDD_Surface* surface, VDD_Op* op){
+    if(!surface || !op)
+        return;
+    surface->PendingOPs = realloc(surface->PendingOPs,sizeof(VDD_Op)*(surface->nPendingOPs+1));
+    surface->PendingOPs[surface->nPendingOPs]=*op;
+    surface->nPendingOPs++;
+}
+void VDD_DirectOp(VDD_Surface* surface, VDD_Op* op){
+    if(!surface || !op)
+        return;
+    surface->backend->Operation(surface,op);
+}
+void VDD_CommitSurface(VDD_Surface* surface){
+    if(!surface)
+        return;
+    for(int i = 0; i<surface->nPendingOPs; i++){
+        surface->backend->Operation(surface,&surface->PendingOPs[i]);
+    }
+    free(surface->PendingOPs);
+    surface->nPendingOPs = 0;
+}

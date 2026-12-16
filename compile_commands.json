@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/op.c",
+    "arguments": [
+      "/usr/bin/cc",
+      "-fPIC",
+      "-Iinclude",
+      "-Isrc/backends/gl/include",
+      "src/op.c",
+      "-o",
+      "libvdd.so"
+    ],
+    "directory": "/home/winsped/Projects/mwuix/vdd",
+    "output": "libvdd.so"
+  },
+  {
+    "file": "src/backends/gl/impl.c",
+    "arguments": [
+      "/usr/bin/cc",
+      "-fPIC",
+      "-Iinclude",
+      "-Isrc/backends/gl/include",
+      "src/backends/gl/impl.c",
+      "-o",
+      "libvdd.so"
+    ],
+    "directory": "/home/winsped/Projects/mwuix/vdd",
+    "output": "libvdd.so"
+  }
+]
