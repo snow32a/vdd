@@ -68,4 +68,5 @@ struct VDD_Surface{
     void* data2;
     void* data3;
     void* data4;
+    void (*Update)(VDD_Surface *s, VDD_Rect* rect);
 };

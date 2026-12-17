@@ -33,9 +33,16 @@ void VDD_DirectOp(VDD_Surface* surface, VDD_Op* op){
 void VDD_CommitSurface(VDD_Surface* surface){
     if(!surface)
         return;
+    if(!surface->nPendingOPs)
+        return;
     for(int i = 0; i<surface->nPendingOPs; i++){
         surface->backend->Operation(surface,&surface->PendingOPs[i]);
     }
+    // TODO implement proper dirty rects
+    VDD_Rect rect = {0,0,surface->w,surface->h};
+    if(surface->Update)
+        surface->Update(surface,&rect);
     free(surface->PendingOPs);
+    surface->PendingOPs = NULL;
     surface->nPendingOPs = 0;
 }
