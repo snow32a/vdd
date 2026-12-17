@@ -41,9 +41,8 @@ int main(void) {
 					.border = &(VDD_Border){.style = VDD_BORDER_NONE},
 					.fill = &(VDD_Fill){
 						.type = VDD_FILL_SOLID,
-						.colors =
-							(VDD_GradientStop[]){
-								{.color = {255, 255, 255, 255}, .stop = 0.0f}},
+						.colors = (VDD_Color[]){255, 255, 0, 255},
+						.stops = (float[]){0.0f},
 						.nColors = 1}}});
 
 		VDD_DirectOp(
@@ -55,11 +54,13 @@ int main(void) {
 					.border = &(VDD_Border){.style = VDD_BORDER_NONE},
 					.fill = &(VDD_Fill){
 						.type = VDD_FILL_LINEAR_GRADIENT,
-                        .angle = 90,
+						.angle = 45.0f,
 						.colors =
-							(VDD_GradientStop[]){
-								{.color = {255, 255, 255, 255}, .stop = 0.0f},{.color = {0, 0, 0, 255}, .stop = 1.0f}},
-						.nColors = 1}}});
+							(VDD_Color[]){
+								{40, 40, 40, 25},
+								{20, 20, 20, 255}},
+						.stops = (float[]){0.0f,1.0f},
+						.nColors = 2}}});
 
 		glfwSwapBuffers(window);
 		glfwPollEvents();

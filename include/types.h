@@ -7,6 +7,7 @@ typedef struct {
     unsigned char a;
 } VDD_Color;
 
+typedef struct { int32_t x, y; } VDD_Point;
 typedef struct { int32_t x, y, w, h; } VDD_Rect;
 
 typedef enum {VDD_FILL_NONE, VDD_FILL_SOLID, VDD_FILL_LINEAR_GRADIENT, VDD_FILL_RADIAL_GRADIENT} VDD_FillType;
@@ -17,7 +18,8 @@ typedef struct {
 typedef struct {
     VDD_FillType type;
     float angle;
-    VDD_GradientStop* colors;
+    VDD_Color* colors;
+    float* stops;
     int nColors;
 } VDD_Fill;
 
@@ -29,11 +31,16 @@ typedef struct {
 } VDD_Border;
 
 #define VDD_OP_DRAWRECT 0
+#define VDD_OP_DRAWLINE 1
 typedef struct {
     VDD_Rect rect;
     VDD_Border* border;
     VDD_Fill* fill;
 } VDD_DrawRect_Args;
+typedef struct {
+    VDD_Point points[2];
+    VDD_Border* border;
+} VDD_DrawLine_Args;
 
 typedef struct {
     uint64_t endpoint;

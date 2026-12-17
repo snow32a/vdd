@@ -1,6 +1,6 @@
 CFLAGS += -fPIC -Iinclude -Isrc/backends/gl/include
 LDFLAGS += -shared
-LDLIBS += -lGL
+LDLIBS += -lGL -lm
 
 SRC := $(wildcard src/*.c) \
        $(wildcard src/backends/*/*.c)
@@ -28,4 +28,7 @@ uninstall:
 
 # Tests
 tests/glfw/glfw: build/libvdd.so tests/glfw/main.c
-	gcc -L. -Iinclude -Isrc/backends/gl/include tests/glfw/main.c src/backends/gl/gl.c -lvdd -lglfw -o $@
+	$(CC) -Iinclude -Isrc/backends/gl/include \
+		tests/glfw/main.c src/backends/gl/gl.c \
+		-Lbuild -Wl,-rpath,'$$ORIGIN/../../build' \
+		-lvdd -lglfw -o $@

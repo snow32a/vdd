@@ -1,5 +1,19 @@
 [
   {
+    "file": "src/backend.c",
+    "arguments": [
+      "/usr/bin/cc",
+      "-fPIC",
+      "-Iinclude",
+      "-Isrc/backends/gl/include",
+      "src/backend.c",
+      "-o",
+      "build/libvdd.so"
+    ],
+    "directory": "/home/winsped/Projects/vdd",
+    "output": "build/libvdd.so"
+  },
+  {
     "file": "src/op.c",
     "arguments": [
       "/usr/bin/cc",
@@ -8,10 +22,38 @@
       "-Isrc/backends/gl/include",
       "src/op.c",
       "-o",
-      "libvdd.so"
+      "build/libvdd.so"
     ],
-    "directory": "/home/winsped/Projects/mwuix/vdd",
-    "output": "libvdd.so"
+    "directory": "/home/winsped/Projects/vdd",
+    "output": "build/libvdd.so"
+  },
+  {
+    "file": "src/surface.c",
+    "arguments": [
+      "/usr/bin/cc",
+      "-fPIC",
+      "-Iinclude",
+      "-Isrc/backends/gl/include",
+      "src/surface.c",
+      "-o",
+      "build/libvdd.so"
+    ],
+    "directory": "/home/winsped/Projects/vdd",
+    "output": "build/libvdd.so"
+  },
+  {
+    "file": "src/backends/gl/gl.c",
+    "arguments": [
+      "/usr/bin/cc",
+      "-fPIC",
+      "-Iinclude",
+      "-Isrc/backends/gl/include",
+      "src/backends/gl/gl.c",
+      "-o",
+      "build/libvdd.so"
+    ],
+    "directory": "/home/winsped/Projects/vdd",
+    "output": "build/libvdd.so"
   },
   {
     "file": "src/backends/gl/impl.c",
@@ -22,9 +64,9 @@
       "-Isrc/backends/gl/include",
       "src/backends/gl/impl.c",
       "-o",
-      "libvdd.so"
+      "build/libvdd.so"
     ],
-    "directory": "/home/winsped/Projects/mwuix/vdd",
-    "output": "libvdd.so"
+    "directory": "/home/winsped/Projects/vdd",
+    "output": "build/libvdd.so"
   }
 ]
