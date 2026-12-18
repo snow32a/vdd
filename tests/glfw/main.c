@@ -6,7 +6,7 @@
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow* window);
 GLFWwindow* window = NULL;
-void OnSurfaceRefresh(VDD_Surface* surface, VDD_Rect* rect){
+void OnSurfaceRefresh(VDD_Surface* surface, VDD_Rect* rect) {
 	glfwSwapBuffers(window);
 }
 int main(void) {
@@ -34,34 +34,19 @@ int main(void) {
 	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
 
-	VDD_PushOp(surface,
-			   &(VDD_Op){.endpoint = VDD_OP_DRAWRECT,
-						 .arg = &(VDD_DrawRect_Args){
-							 .rect = {20, 60, 75, 25},
-							 .border = &(VDD_Border){.style = VDD_BORDER_NONE},
-							 .fill = &(VDD_Fill){
-								 .type = VDD_FILL_SOLID,
-								 .colors = (VDD_Color[]){255, 255, 0, 255},
-								 .stops = (float[]){0.0f},
-								 .nColors = 1}}});
+	VDD_DrawRect(surface, &(VDD_Rect){60, 60, 120, 80},
+				 &(VDD_Border){.style = VDD_BORDER_SOLID,.width = 1,.radius = {2,2,2,2},.color = (VDD_Color){20,20,20,255}},
+				 &(VDD_Fill){.type = VDD_FILL_SOLID,
+							 .angle = 90.0f,
+							 .colors = (VDD_Color[]){40, 40, 40, 255,30,30,30,255},
+							 .stops = (float[]){0.0f,1.0f},
+							 .nColors = 2});
 
-	VDD_PushOp(surface,
-			   &(VDD_Op){.endpoint = VDD_OP_DRAWRECT,
-						 .arg = &(VDD_DrawRect_Args){
-							 .rect = {20, 140, 75, 25},
-							 .border = &(VDD_Border){.style = VDD_BORDER_NONE},
-							 .fill = &(VDD_Fill){
-								 .type = VDD_FILL_LINEAR_GRADIENT,
-								 .angle = 45.0f,
-								 .colors = (VDD_Color[]){{40, 40, 40, 255},
-														 {20, 20, 20, 255}},
-								 .stops = (float[]){0.0f, 1.0f},
-								 .nColors = 2}}});
 
 	VDD_CommitSurface(surface);
 	while (!glfwWindowShouldClose(window)) {
 		processInput(window);
-   		glfwWaitEvents();
+		glfwWaitEvents();
 	}
 	glfwTerminate();
 	return 0;

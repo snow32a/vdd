@@ -28,6 +28,7 @@ typedef struct {
     VDD_BorderStyle style;
     int width;
     int radius[4];
+    VDD_Color color;
 } VDD_Border;
 
 #define VDD_OP_DRAWRECT 0
@@ -62,7 +63,7 @@ struct VDD_Surface{
     VDD_Backend* backend;
     uint32_t w;
     uint32_t h;
-    VDD_Op* PendingOPs;
+    VDD_Op** PendingOPs;
     int nPendingOPs;
     void* data1;
     void* data2;

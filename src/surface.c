@@ -21,8 +21,8 @@ VDD_Surface* VDD_CreateSurface(int init_w, int init_h){
 void VDD_PushOp(VDD_Surface* surface, VDD_Op* op){
     if(!surface || !op)
         return;
-    surface->PendingOPs = realloc(surface->PendingOPs,sizeof(VDD_Op)*(surface->nPendingOPs+1));
-    surface->PendingOPs[surface->nPendingOPs]=*op;
+    surface->PendingOPs = realloc(surface->PendingOPs,sizeof(VDD_Op*)*(surface->nPendingOPs+1));
+    surface->PendingOPs[surface->nPendingOPs]=VDD_DupOp(op);
     surface->nPendingOPs++;
 }
 void VDD_DirectOp(VDD_Surface* surface, VDD_Op* op){
@@ -36,7 +36,8 @@ void VDD_CommitSurface(VDD_Surface* surface){
     if(!surface->nPendingOPs)
         return;
     for(int i = 0; i<surface->nPendingOPs; i++){
-        surface->backend->Operation(surface,&surface->PendingOPs[i]);
+        surface->backend->Operation(surface,surface->PendingOPs[i]);
+        VDD_FreeOp(surface->PendingOPs[i]);
     }
     // TODO implement proper dirty rects
     VDD_Rect rect = {0,0,surface->w,surface->h};
