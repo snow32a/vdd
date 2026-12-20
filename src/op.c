@@ -3,20 +3,17 @@
 #include <stdlib.h>
 #include <string.h>
 
-void VDD_DrawRect(VDD_Surface* surface, VDD_Rect* rect, VDD_Border* border,
-				  VDD_Fill* fill) {
-	if (!surface || !rect)
-		return;
-
-	VDD_Border* used_border =
-		border ? border : &(VDD_Border){.style = VDD_BORDER_NONE};
-	VDD_Fill* used_fill = fill ? fill : &(VDD_Fill){.type = VDD_FILL_NONE};
-	VDD_PushOp(surface,
-			   &(VDD_Op){.endpoint = VDD_OP_DRAWRECT,
-						 .arg = &(VDD_DrawRect_Args){.rect = *rect,
-													 .border = used_border,
-													 .fill = used_fill}});
+// OP Entry registry (allows for a constructor-based more organized management of the OPs)
+// the OP's register constructors immediately loads it prior to main()
+VDD_Op_Entry* RegisteredOPs = NULL;
+int nRegisteredOPs = 0;
+void VDD_RegisterOP(VDD_Op_Entry* op){
+    RegisteredOPs = realloc(RegisteredOPs,(nRegisteredOPs+1)*sizeof(VDD_Op_Entry));
+    RegisteredOPs[nRegisteredOPs]=*op;
+    nRegisteredOPs++;
 }
+
+// Object memory management
 VDD_Border* VDD_DupBorderObject(VDD_Border* in){
     VDD_Border* heapborder = malloc(sizeof(VDD_Border));
     *heapborder=*in;
@@ -36,32 +33,24 @@ void VDD_FreeFillObject(VDD_Fill* in){
     free(in->colors);
     free(in);
 }
-VDD_DrawRect_Args* VDD_DupDrawRectArgs(VDD_DrawRect_Args* in){
-    VDD_DrawRect_Args* heaparg = malloc(sizeof(VDD_DrawRect_Args));
-    *heaparg=*in;
-    heaparg->border = VDD_DupBorderObject(in->border);
-    heaparg->fill = VDD_DupFillObject(in->fill);
-    return heaparg;
-}
-void VDD_FreeDrawRectArgs(VDD_DrawRect_Args* in){
-    VDD_FreeBorderObject(in->border);
-    VDD_FreeFillObject(in->fill);
-    free(in);
-}
+
 VDD_Op* VDD_DupOp(VDD_Op* in){
     VDD_Op* heapop = malloc(sizeof(VDD_Op));
     *heapop=*in;
-    switch (in->endpoint){
-        case VDD_OP_DRAWRECT:{
-            heapop->arg = VDD_DupDrawRectArgs(in->arg);
+    void* arg = heapop->arg;
+    for(int i = 0; i<nRegisteredOPs; i++){
+        if(RegisteredOPs[i].endpoint == in->endpoint){
+            arg = RegisteredOPs[i].DupArgs(in->arg);
         }
     }
+    heapop->arg = arg;
     return heapop;
 }
 void VDD_FreeOp(VDD_Op* in){
-    switch (in->endpoint){
-        case VDD_OP_DRAWRECT:{
-            VDD_FreeDrawRectArgs(in->arg);
+    for(int i = 0; i<nRegisteredOPs; i++){
+        if(RegisteredOPs[i].endpoint == in->endpoint){
+            RegisteredOPs[i].FreeArgs(in->arg);
+            break;
         }
     }
 }

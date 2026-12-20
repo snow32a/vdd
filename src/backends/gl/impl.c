@@ -5,6 +5,7 @@
 #include <vdd.h>
 #include <stdio.h>
 #include <math.h>
+#define RGB_TO_FLOAT(c) ((c) / 255.0f)
 
 static GLuint CompileShader(GLenum type, const char* source) {
 	GLuint shader = glCreateShader(type);
@@ -181,7 +182,6 @@ void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 
 	switch (op->endpoint) {
 	case VDD_OP_DRAWRECT: {
-
 		VDD_DrawRect_Args* args = op->arg;
 
 		float x = args->rect.x;
@@ -264,6 +264,15 @@ void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 		glDeleteBuffers(2, buf);
 		glActiveTexture(GL_TEXTURE0);
 		break;
+	}
+	case VDD_OP_CLEAR: {
+		VDD_Clear_Args* args = op->arg;
+		glClearColor(RGB_TO_FLOAT(args->color.r),RGB_TO_FLOAT(args->color.g),RGB_TO_FLOAT(args->color.b),RGB_TO_FLOAT(args->color.a));
+		glClear(GL_COLOR_BUFFER_BIT);
+		break;
+	}
+	case VDD_OP_DRAWTEXT: {
+		
 	}
 	}
 }

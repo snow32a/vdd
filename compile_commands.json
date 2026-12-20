@@ -6,7 +6,25 @@
       "-fPIC",
       "-Iinclude",
       "-Isrc/backends/gl/include",
+      "-I/usr/include/freetype2",
+      "-I/usr/include/libpng16",
       "src/backend.c",
+      "-o",
+      "build/libvdd.so"
+    ],
+    "directory": "/home/winsped/Projects/vdd",
+    "output": "build/libvdd.so"
+  },
+  {
+    "file": "src/image.c",
+    "arguments": [
+      "/usr/bin/cc",
+      "-fPIC",
+      "-Iinclude",
+      "-Isrc/backends/gl/include",
+      "-I/usr/include/freetype2",
+      "-I/usr/include/libpng16",
+      "src/image.c",
       "-o",
       "build/libvdd.so"
     ],
@@ -20,6 +38,8 @@
       "-fPIC",
       "-Iinclude",
       "-Isrc/backends/gl/include",
+      "-I/usr/include/freetype2",
+      "-I/usr/include/libpng16",
       "src/op.c",
       "-o",
       "build/libvdd.so"
@@ -34,6 +54,8 @@
       "-fPIC",
       "-Iinclude",
       "-Isrc/backends/gl/include",
+      "-I/usr/include/freetype2",
+      "-I/usr/include/libpng16",
       "src/surface.c",
       "-o",
       "build/libvdd.so"
@@ -48,6 +70,8 @@
       "-fPIC",
       "-Iinclude",
       "-Isrc/backends/gl/include",
+      "-I/usr/include/freetype2",
+      "-I/usr/include/libpng16",
       "src/backends/gl/gl.c",
       "-o",
       "build/libvdd.so"
@@ -62,7 +86,57 @@
       "-fPIC",
       "-Iinclude",
       "-Isrc/backends/gl/include",
+      "-I/usr/include/freetype2",
+      "-I/usr/include/libpng16",
       "src/backends/gl/impl.c",
+      "-o",
+      "build/libvdd.so"
+    ],
+    "directory": "/home/winsped/Projects/vdd",
+    "output": "build/libvdd.so"
+  },
+  {
+    "file": "src/op/Clear/impl.c",
+    "arguments": [
+      "/usr/bin/cc",
+      "-fPIC",
+      "-Iinclude",
+      "-Isrc/backends/gl/include",
+      "-I/usr/include/freetype2",
+      "-I/usr/include/libpng16",
+      "src/op/Clear/impl.c",
+      "-o",
+      "build/libvdd.so"
+    ],
+    "directory": "/home/winsped/Projects/vdd",
+    "output": "build/libvdd.so"
+  },
+  {
+    "file": "src/op/DrawRect/impl.c",
+    "arguments": [
+      "/usr/bin/cc",
+      "-fPIC",
+      "-Iinclude",
+      "-Isrc/backends/gl/include",
+      "-I/usr/include/freetype2",
+      "-I/usr/include/libpng16",
+      "src/op/DrawRect/impl.c",
+      "-o",
+      "build/libvdd.so"
+    ],
+    "directory": "/home/winsped/Projects/vdd",
+    "output": "build/libvdd.so"
+  },
+  {
+    "file": "src/op/LoadFontFromBytes/impl.c",
+    "arguments": [
+      "/usr/bin/cc",
+      "-fPIC",
+      "-Iinclude",
+      "-Isrc/backends/gl/include",
+      "-I/usr/include/freetype2",
+      "-I/usr/include/libpng16",
+      "src/op/LoadFontFromBytes/impl.c",
       "-o",
       "build/libvdd.so"
     ],

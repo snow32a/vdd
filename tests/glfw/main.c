@@ -31,11 +31,10 @@ int main(void) {
 
 
 	glViewport(0, 0, 800, 600);
-	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-	glClear(GL_COLOR_BUFFER_BIT);
+	VDD_Clear(surface,&(VDD_Color){40,40,40,255});
 
 	VDD_DrawRect(surface, &(VDD_Rect){60, 60, 120, 80},
-				 &(VDD_Border){.style = VDD_BORDER_SOLID,.width = 1,.radius = {2,2,2,2},.color = (VDD_Color){20,20,20,255}},
+				 &(VDD_Border){.style = VDD_BORDER_SOLID,.width = 1,.radius = {4,4,4,4},.color = (VDD_Color){20,20,20,255}},
 				 &(VDD_Fill){.type = VDD_FILL_SOLID,
 							 .angle = 90.0f,
 							 .colors = (VDD_Color[]){40, 40, 40, 255,30,30,30,255},

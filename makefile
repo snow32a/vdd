@@ -1,11 +1,13 @@
-CFLAGS += -fPIC -Iinclude -Isrc/backends/gl/include
+CFLAGS += -fPIC -Iinclude -Isrc/backends/gl/include $(shell pkg-config --cflags freetype2)
 LDFLAGS += -shared
-LDLIBS += -lGL -lm
+LDLIBS += -lGL -lm $(shell pkg-config --libs freetype2)
 
 SRC := $(wildcard src/*.c) \
-       $(wildcard src/backends/*/*.c)
+       $(wildcard src/backends/*/*.c) \
+       $(wildcard src/op/*/*.c)
 
 build/libvdd.so: $(SRC)
+	@mkdir -p build
 	$(CC) $(CFLAGS) $(SRC) $(LDFLAGS) $(LDLIBS) -o $@
 
 PREFIX ?= /usr
@@ -23,6 +25,9 @@ install: build/libvdd.so
 uninstall:
 	rm -f $(DESTDIR)$(LIBDIR)/libvdd.so
 	rm -f $(DESTDIR)$(INCLUDEDIR)/vdd.h
+
+clean:
+	rm -rf build
 
 .PHONY: install uninstall
 
