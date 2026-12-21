@@ -5,6 +5,81 @@
 #include <vdd.h>
 #include <stdio.h>
 #include <math.h>
+static VDD_FontAtlas* FontAtlas = NULL;
+
+static void FontAtlas_Grow(void) {
+	int new_h = FontAtlas->height * 2;
+
+	GLuint new_tex;
+	glGenTextures(1, &new_tex);
+	glBindTexture(GL_TEXTURE_2D, new_tex);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, FontAtlas->width, new_h, 0, GL_RED,
+				 GL_UNSIGNED_BYTE, NULL);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+	GLuint fbo_src, fbo_dst;
+	glGenFramebuffers(1, &fbo_src);
+	glGenFramebuffers(1, &fbo_dst);
+
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo_src);
+	glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+						   GL_TEXTURE_2D, FontAtlas->texture, 0);
+
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo_dst);
+	glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+						   GL_TEXTURE_2D, new_tex, 0);
+
+	glBlitFramebuffer(0, 0, FontAtlas->width, FontAtlas->height, 0, 0,
+					  FontAtlas->width, FontAtlas->height, GL_COLOR_BUFFER_BIT,
+					  GL_NEAREST);
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glDeleteFramebuffers(1, &fbo_src);
+	glDeleteFramebuffers(1, &fbo_dst);
+	glDeleteTextures(1, &FontAtlas->texture);
+
+	FontAtlas->texture = new_tex;
+	FontAtlas->height = new_h;
+}
+static void FontAtlas_Store(VDD_GlyphBitmap* bitmap, VDD_GlyphEntry* entry) {
+	if (FontAtlas->shelf_x + bitmap->w > FontAtlas->width) {
+		FontAtlas->shelf_x = 0;
+		FontAtlas->shelf_y += FontAtlas->shelf_h;
+		FontAtlas->shelf_h = 0;
+		if (FontAtlas->shelf_y > FontAtlas->height) {
+			FontAtlas_Grow();
+		}
+	}
+	if (FontAtlas->shelf_h < bitmap->h) {
+		FontAtlas->shelf_h = bitmap->h;
+	}
+	VDD_GlyphEntry proper_entry = *entry; // proper fields
+	proper_entry.atlas_x = FontAtlas->shelf_x;
+	proper_entry.atlas_y = FontAtlas->shelf_y;
+	proper_entry.w = bitmap->w;
+	proper_entry.h = bitmap->h;
+
+	FontAtlas->glyphs = realloc(
+		FontAtlas->glyphs, sizeof(VDD_GlyphEntry) * (FontAtlas->nGlyphs + 1));
+	FontAtlas->glyphs[FontAtlas->nGlyphs] = proper_entry;
+
+	glTexSubImage2D(GL_TEXTURE_2D, 0, proper_entry.atlas_x,
+					proper_entry.atlas_y, bitmap->w, bitmap->h, GL_RED,
+					GL_UNSIGNED_BYTE, bitmap->buffer);
+	FontAtlas->shelf_x += bitmap->w;
+	FontAtlas->nGlyphs++;
+}
+VDD_GlyphEntry* FontAtlas_Get(uint32_t codepoint, VDD_Font* face, int size) {
+	for (int i = 0; i < FontAtlas->nGlyphs; i++) {
+		if (FontAtlas->glyphs[i].codepoint == codepoint &&
+			FontAtlas->glyphs[i].face == face &&
+			FontAtlas->glyphs[i].size == size) {
+			return &FontAtlas->glyphs[i];
+		}
+	}
+	return NULL;
+}
 #define RGB_TO_FLOAT(c) ((c) / 255.0f)
 
 static GLuint CompileShader(GLenum type, const char* source) {
@@ -26,7 +101,7 @@ static GLuint CompileShader(GLenum type, const char* source) {
 	return shader;
 }
 
-static GLuint CreateShaderProgram(void) {
+static GLuint CreateRectShaderProgram(void) {
 	const char* vs = "#version 330 core\n"
 					 "layout(location = 0) in vec2 aPos;\n"
 					 "uniform vec2 uResolution;\n"
@@ -134,6 +209,57 @@ static GLuint CreateShaderProgram(void) {
 
 	return program;
 }
+static GLuint CreateTextShaderProgram(void) {
+	const char* vs = "#version 330 core\n"
+					 "layout(location = 0) in vec2 aPos;\n"
+					 "layout(location = 1) in vec2 aUV;\n"
+					 "uniform vec2 uResolution;\n"
+					 "out vec2 vUV;\n"
+					 "void main() {\n"
+					 "    vec2 pos = (aPos / uResolution) * 2.0 - 1.0;\n"
+					 "    pos.y = -pos.y;\n"
+					 "    gl_Position = vec4(pos, 0.0, 1.0);\n"
+					 "    vUV = aUV;\n"
+					 "}\n";
+
+	const char* fs = "#version 330 core\n"
+					 "in vec2 vUV;\n"
+					 "out vec4 FragColor;\n"
+					 "uniform sampler2D uAtlas;\n"
+					 "uniform vec4 uColor;\n"
+					 "void main() {\n"
+					 "    float a = texture(uAtlas, vUV).r;\n"
+					 "    FragColor = vec4(uColor.rgb, uColor.a * a);\n"
+					 "}\n";
+
+	GLuint vert = CompileShader(GL_VERTEX_SHADER, vs);
+	GLuint frag = CompileShader(GL_FRAGMENT_SHADER, fs);
+	if (!vert || !frag) {
+		glDeleteShader(vert);
+		glDeleteShader(frag);
+		return 0;
+	}
+
+	GLuint program = glCreateProgram();
+	glAttachShader(program, vert);
+	glAttachShader(program, frag);
+	glLinkProgram(program);
+
+	GLint success;
+	glGetProgramiv(program, GL_LINK_STATUS, &success);
+	glDeleteShader(vert);
+	glDeleteShader(frag);
+
+	if (!success) {
+		char log[512];
+		glGetProgramInfoLog(program, sizeof(log), NULL, log);
+		fprintf(stderr, "Text program linking failed:\n%s\n", log);
+		glDeleteProgram(program);
+		return 0;
+	}
+	return program;
+}
+
 
 int VDD_GL_Init(VDD_Surface* s) {
 	VDD_GLData* gl = calloc(1, sizeof(*gl));
@@ -152,16 +278,30 @@ int VDD_GL_Init(VDD_Surface* s) {
 						  (void*)0);
 	glEnableVertexAttribArray(0);
 
-	gl->shader = CreateShaderProgram();
+	gl->shaders[0] = CreateRectShaderProgram();
+	gl->shaders[1] = CreateTextShaderProgram();
 
-	if (!gl->shader) {
+	if (!gl->shaders[0] || !gl->shaders[1]) {
 		glDeleteBuffers(1, &gl->vbo);
 		glDeleteVertexArrays(1, &gl->vao);
 		free(gl);
 		return 0;
 	}
 
+	glGenVertexArrays(1, &gl->TextVAO);
+	glGenBuffers(1, &gl->TextVBO);
+	glBindVertexArray(gl->TextVAO);
+	glBindBuffer(GL_ARRAY_BUFFER, gl->TextVBO);
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float),
+						  (void*)0);
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float),
+						  (void*)(2 * sizeof(float)));
+	glEnableVertexAttribArray(1);
+
+
 	s->data1 = gl;
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	return 1;
 }
 
@@ -176,7 +316,54 @@ static void BindBufferTexture(int unit, GLenum format, const void* data,
 	glBindTexture(GL_TEXTURE_BUFFER, *tex);
 	glTexBuffer(GL_TEXTURE_BUFFER, format, *buf);
 }
+uint32_t UTF8_Next(char** s) {
+	const uint8_t* p = (const uint8_t*)*s;
+	uint8_t b0 = p[0];
 
+	if (b0 < 0x80) {
+		*s += 1;
+		return b0;
+	}
+
+	if ((b0 & 0xE0) == 0xC0) {
+		if ((p[1] & 0xC0) != 0x80)
+			goto invalid;
+		uint32_t cp = ((b0 & 0x1F) << 6) | (p[1] & 0x3F);
+		if (cp < 0x80)
+			goto invalid;
+		*s += 2;
+		return cp;
+	}
+
+	if ((b0 & 0xF0) == 0xE0) {
+		if ((p[1] & 0xC0) != 0x80 || (p[2] & 0xC0) != 0x80)
+			goto invalid;
+		uint32_t cp =
+			((b0 & 0x0F) << 12) | ((p[1] & 0x3F) << 6) | (p[2] & 0x3F);
+		if (cp < 0x800)
+			goto invalid;
+		if (cp >= 0xD800 && cp <= 0xDFFF)
+			goto invalid;
+		*s += 3;
+		return cp;
+	}
+
+	if ((b0 & 0xF8) == 0xF0) {
+		if ((p[1] & 0xC0) != 0x80 || (p[2] & 0xC0) != 0x80 ||
+			(p[3] & 0xC0) != 0x80)
+			goto invalid;
+		uint32_t cp = ((b0 & 0x07) << 18) | ((p[1] & 0x3F) << 12) |
+					  ((p[2] & 0x3F) << 6) | (p[3] & 0x3F);
+		if (cp < 0x10000 || cp > 0x10FFFF)
+			goto invalid;
+		*s += 4;
+		return cp;
+	}
+
+invalid:
+	*s += 1;
+	return 0xFFFD;
+}
 void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 	VDD_GLData* gl = s->data1;
 
@@ -207,7 +394,7 @@ void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 			offsets[i] = args->fill->stops[i];
 		}
 
-		glUseProgram(gl->shader);
+		glUseProgram(gl->shaders[0]);
 		glBindVertexArray(gl->vao);
 		glBindBuffer(GL_ARRAY_BUFFER, gl->vbo);
 		glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
@@ -218,17 +405,17 @@ void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 		BindBufferTexture(1, GL_R32F, offsets, sizeof(offsets), &buf[1],
 						  &tex[1]);
 
-		glUniform1i(glGetUniformLocation(gl->shader, "uColors"), 0);
-		glUniform1i(glGetUniformLocation(gl->shader, "uOffsets"), 1);
-		glUniform1i(glGetUniformLocation(gl->shader, "uNColors"), n);
-		glUniform4f(glGetUniformLocation(gl->shader, "uRect"), x, y, w, h);
-		glUniform2f(glGetUniformLocation(gl->shader, "uResolution"),
+		glUniform1i(glGetUniformLocation(gl->shaders[0], "uColors"), 0);
+		glUniform1i(glGetUniformLocation(gl->shaders[0], "uOffsets"), 1);
+		glUniform1i(glGetUniformLocation(gl->shaders[0], "uNColors"), n);
+		glUniform4f(glGetUniformLocation(gl->shaders[0], "uRect"), x, y, w, h);
+		glUniform2f(glGetUniformLocation(gl->shaders[0], "uResolution"),
 					(float)s->w, (float)s->h);
 
 		float c = cosf(args->fill->angle * M_PI / 180);
 		float sn = sinf(args->fill->angle * M_PI / 180);
 		float len = fabsf(w * c) + fabsf(h * sn);
-		glUniform2f(glGetUniformLocation(gl->shader, "uGrad"), c / len,
+		glUniform2f(glGetUniformLocation(gl->shaders[0], "uGrad"), c / len,
 					sn / len);
 
 
@@ -248,11 +435,11 @@ void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 			borderColor = border->color;
 		}
 
-		glUniform4f(glGetUniformLocation(gl->shader, "uRadius"), radius[0],
+		glUniform4f(glGetUniformLocation(gl->shaders[0], "uRadius"), radius[0],
 					radius[1], radius[2], radius[3]);
-		glUniform1f(glGetUniformLocation(gl->shader, "uBorderWidth"),
+		glUniform1f(glGetUniformLocation(gl->shaders[0], "uBorderWidth"),
 					borderWidth);
-		glUniform4f(glGetUniformLocation(gl->shader, "uBorderColor"),
+		glUniform4f(glGetUniformLocation(gl->shaders[0], "uBorderColor"),
 					borderColor.r / 255.0f, borderColor.g / 255.0f,
 					borderColor.b / 255.0f, borderColor.a / 255.0f);
 		glEnable(GL_BLEND);
@@ -267,12 +454,190 @@ void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 	}
 	case VDD_OP_CLEAR: {
 		VDD_Clear_Args* args = op->arg;
-		glClearColor(RGB_TO_FLOAT(args->color.r),RGB_TO_FLOAT(args->color.g),RGB_TO_FLOAT(args->color.b),RGB_TO_FLOAT(args->color.a));
+		glClearColor(RGB_TO_FLOAT(args->color.r), RGB_TO_FLOAT(args->color.g),
+					 RGB_TO_FLOAT(args->color.b), RGB_TO_FLOAT(args->color.a));
 		glClear(GL_COLOR_BUFFER_BIT);
 		break;
 	}
 	case VDD_OP_DRAWTEXT: {
-		
+		VDD_DrawText_Args* args = op->arg;
+		int ppem = args->font->face->size->metrics.y_ppem;
+		float lineHeight = args->font->face->size->metrics.height / 64.0f;
+		float ascender = args->font->face->size->metrics.ascender / 64.0f;
+		float descender = args->font->face->size->metrics.descender / 64.0f;
+
+		float inkHeight = ascender - descender;
+		float halfLeading = (lineHeight - inkHeight) / 2.0f;
+
+		if (!FontAtlas) {
+			FontAtlas = malloc(sizeof(*FontAtlas));
+			*FontAtlas = (VDD_FontAtlas){0};
+			FontAtlas->width = 1024;
+			FontAtlas->height = 1024;
+			glGenTextures(1, &FontAtlas->texture);
+
+			glBindTexture(GL_TEXTURE_2D, FontAtlas->texture);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, FontAtlas->width,
+						 FontAtlas->height, 0, GL_RED, GL_UNSIGNED_BYTE, NULL);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		}
+
+		int nGlyphs = 0;
+		char* c = args->str;
+		while (*c) {
+			if (*c == '\n') {
+				c++;
+				continue;
+			}
+			uint32_t cp = UTF8_Next(&c);
+			if (!FontAtlas_Get(cp, args->font, ppem)) {
+				VDD_GlyphBitmap bmp;
+				if (VDD_RasterizeGlyph(args->font, cp, &bmp)) {
+					VDD_GlyphEntry entry = {
+						.advance = bmp.advance,
+						.face = args->font,
+						.offset_x = bmp.bitmap_left,
+						.offset_y = bmp.bitmap_top,
+						.codepoint = cp,
+						.size = ppem,
+					};
+					FontAtlas_Store(&bmp, &entry);
+					if (bmp.buffer)
+						free(bmp.buffer);
+				}
+			}
+			nGlyphs++;
+		}
+
+		if (nGlyphs == 0)
+			break;
+
+		// measure pass
+		int nLines = 1;
+		for (char* p = args->str; *p; p++)
+			if (*p == '\n')
+				nLines++;
+
+		float* line_widths = calloc(nLines, sizeof(float));
+		int li = 0;
+		float curLineW = 0;
+		c = args->str;
+		while (*c) {
+			if (*c == '\n') {
+				line_widths[li++] = curLineW;
+				curLineW = 0;
+				c++;
+			} else {
+				uint32_t cp = UTF8_Next(&c);
+				VDD_GlyphEntry* entry = FontAtlas_Get(cp, args->font, ppem);
+				curLineW += entry->advance / 64.0f;
+			}
+		}
+		line_widths[li] = curLineW;
+
+		float* verts = malloc(sizeof(float) * 4 * 6 * nGlyphs);
+		int vi = 0;
+		int line = 0;
+
+		float line_start_x;
+		if (args->style->align & VDD_HALIGN_RIGHT)
+			line_start_x = (args->rect.x + args->rect.w) - line_widths[0];
+		else if (args->style->align & VDD_HALIGN_CENTER)
+			line_start_x =
+				(args->rect.x + args->rect.w / 2) - (line_widths[0] / 2);
+		else
+			line_start_x = args->rect.x;
+
+		// made them ints to ensure they ALWAYS line up at pixels
+		int pen_x = line_start_x;
+		int pen_y = 0;
+
+		if (args->style->align & VDD_VALIGN_BOTTOM)
+			pen_y = (args->rect.y + args->rect.h) - lineHeight * nLines;
+		else if (args->style->align & VDD_VALIGN_CENTER)
+			pen_y =
+				(args->rect.y + args->rect.h / 2) - ((lineHeight * nLines) / 2);
+		else
+			pen_y = args->rect.y;
+
+		pen_y += ascender + halfLeading;
+
+		c = args->str;
+		while (*c) {
+			if (*c == '\n') {
+				c++;
+				line++;
+
+				pen_y += lineHeight;
+				if (args->style->align & VDD_HALIGN_RIGHT)
+					line_start_x =
+						(args->rect.x + args->rect.w) - line_widths[line];
+				else if (args->style->align & VDD_HALIGN_CENTER)
+					line_start_x = (args->rect.x + args->rect.w / 2) -
+								   (line_widths[line] / 2);
+				else
+					line_start_x = args->rect.x;
+
+				pen_x = line_start_x;
+				continue;
+			}
+			uint32_t cp = UTF8_Next(&c);
+			VDD_GlyphEntry* g = FontAtlas_Get(cp, args->font, ppem);
+			if (!g)
+				continue;
+
+			float gx = pen_x + g->offset_x;
+			float gy = pen_y - g->offset_y;
+
+			float gw = (float)g->w;
+			float gh = (float)g->h;
+
+			float u0 = (float)g->atlas_x / FontAtlas->width;
+			float v0 = (float)g->atlas_y / FontAtlas->height;
+			float u1 = (float)(g->atlas_x + g->w) / FontAtlas->width;
+			float v1 = (float)(g->atlas_y + g->h) / FontAtlas->height;
+
+
+			float quad[24] = {
+				gx, gy, u0,		 v0,	  gx + gw, gy,
+				u1, v0, gx + gw, gy + gh, u1,	   v1,
+
+				gx, gy, u0,		 v0,	  gx + gw, gy + gh,
+				u1, v1, gx,		 gy + gh, u0,	   v1,
+			};
+			memcpy(&verts[vi], quad, sizeof(quad));
+			vi += 24;
+
+			pen_x += g->advance / 64.0f;
+		}
+		free(line_widths);
+
+
+		glUseProgram(gl->shaders[1]);
+		glBindVertexArray(gl->TextVAO);
+		glBindBuffer(GL_ARRAY_BUFFER, gl->TextVBO);
+		glBufferData(GL_ARRAY_BUFFER, sizeof(float) * vi, verts,
+					 GL_STREAM_DRAW);
+		free(verts);
+
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, FontAtlas->texture);
+		glUniform1i(glGetUniformLocation(gl->shaders[1], "uAtlas"), 0);
+		glUniform2f(glGetUniformLocation(gl->shaders[1], "uResolution"),
+					(float)s->w, (float)s->h);
+		glUniform4f(glGetUniformLocation(gl->shaders[1], "uColor"),
+					RGB_TO_FLOAT(args->style->color.r),
+					RGB_TO_FLOAT(args->style->color.g),
+					RGB_TO_FLOAT(args->style->color.b),
+					RGB_TO_FLOAT(args->style->color.a));
+
+		glEnable(GL_BLEND);
+		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE,
+							GL_ONE_MINUS_SRC_ALPHA);
+		glDrawArrays(GL_TRIANGLES, 0, vi / 4);
+
+		break;
 	}
 	}
 }

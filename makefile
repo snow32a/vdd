@@ -33,7 +33,7 @@ clean:
 
 # Tests
 tests/glfw/glfw: build/libvdd.so tests/glfw/main.c
-	$(CC) -Iinclude -Isrc/backends/gl/include \
+	$(CC) -Iinclude $(shell pkg-config --cflags freetype2) -Isrc/backends/gl/include \
 		tests/glfw/main.c src/backends/gl/gl.c \
 		-Lbuild -Wl,-rpath,'$$ORIGIN/../../build' \
 		-lvdd -lglfw -o $@

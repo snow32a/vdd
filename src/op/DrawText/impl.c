@@ -1,12 +1,12 @@
 #include <vdd.h>
 #include <stdlib.h>
-void VDD_DrawText(VDD_Surface* surface, char* text, VDD_Font* font, VDD_TextStyle* style) {
+void VDD_DrawText(VDD_Surface* surface, char* text, VDD_Font* font, VDD_Rect* rect, VDD_TextStyle* style) {
 	if (!surface || !text || !font || !style)
 		return;
 
 	VDD_PushOp(surface,
 			   &(VDD_Op){.endpoint = VDD_OP_DRAWTEXT,
-						 .arg = &(VDD_DrawText_Args){text,font,style}});
+						 .arg = &(VDD_DrawText_Args){text,font,*rect,style}});
 }
 
 void* VDD_DupDrawTextArgs(void* in){

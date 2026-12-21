@@ -2,6 +2,7 @@
 #include <GLFW/glfw3.h>
 #include <vdd.h>
 #include <stdio.h>
+#include "fonts.h"
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void processInput(GLFWwindow* window);
@@ -32,6 +33,8 @@ int main(void) {
 
 	glViewport(0, 0, 800, 600);
 	VDD_Clear(surface,&(VDD_Color){40,40,40,255});
+	VDD_Font* font = VDD_LoadFontFromBytes(dejavu_sans_bold_ttf,dejavu_sans_bold_ttf_len);
+	VDD_SetFontSize_Pt(font, 10,96,96);
 
 	VDD_DrawRect(surface, &(VDD_Rect){60, 60, 120, 80},
 				 &(VDD_Border){.style = VDD_BORDER_SOLID,.width = 1,.radius = {4,4,4,4},.color = (VDD_Color){20,20,20,255}},
@@ -40,8 +43,7 @@ int main(void) {
 							 .colors = (VDD_Color[]){40, 40, 40, 255,30,30,30,255},
 							 .stops = (float[]){0.0f,1.0f},
 							 .nColors = 2});
-
-
+	VDD_DrawText(surface,"Test Button",font,&(VDD_Rect){60,60,120,80},&(VDD_TextStyle){.color={255,255,255,255},.align=VDD_VALIGN_CENTER|VDD_HALIGN_CENTER});
 	VDD_CommitSurface(surface);
 	while (!glfwWindowShouldClose(window)) {
 		processInput(window);

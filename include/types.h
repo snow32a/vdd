@@ -53,11 +53,24 @@ typedef struct {
 #define VDD_TEXT_DECOR_ITALIC 1
 #define VDD_TEXT_DECOR_UNDERLINE (1 << 1)
 #define VDD_TEXT_DECOR_OVERSTRIKE (1 << 2)
+
+// left and top are 0 so if you pass 0 in a bitmask it'll default to them
+// check the others instead
+#define VDD_HALIGN_LEFT 0
+#define VDD_HALIGN_CENTER 1
+#define VDD_HALIGN_RIGHT 2
+#define VDD_VALIGN_TOP 0
+#define VDD_VALIGN_CENTER 4
+#define VDD_VALIGN_BOTTOM 8
+
 typedef int VDD_TextDecor;
+typedef int VDD_Align;
+
 typedef struct {
 	VDD_Color color;
 	float weight;
 	VDD_TextDecor decorations;
+	VDD_Align align;
 	float LetterSpacing;
 	int SizeOverride;
 } VDD_TextStyle;
@@ -75,7 +88,6 @@ typedef struct {
 #define VDD_OP_CREATEIMAGE 6
 #define VDD_OP_CREATEIMAGEFROMFILEBYTES 7
 #define VDD_OP_FREEIMAGE 8
-#define VDD_OP_LOADFONTFROMBYTES 9
 #define VDD_OP_DRAWTEXT 10
 
 typedef struct {
@@ -93,6 +105,7 @@ typedef struct {
 typedef struct {
     char* str;
     VDD_Font* font;
+    VDD_Rect rect;
     VDD_TextStyle* style;
 } VDD_DrawText_Args;
 
