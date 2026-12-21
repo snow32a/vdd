@@ -1,4 +1,4 @@
-CFLAGS += -fPIC -Iinclude -Isrc/backends/gl/include $(shell pkg-config --cflags freetype2)
+CFLAGS += -fPIC -Iinclude -Isrc/backends/gl/include -g $(shell pkg-config --cflags freetype2)
 LDFLAGS += -shared
 LDLIBS += -lGL -lm $(shell pkg-config --libs freetype2)
 
@@ -33,7 +33,8 @@ clean:
 
 # Tests
 tests/glfw/glfw: build/libvdd.so tests/glfw/main.c
+	xxd -i -n dejavusans tests/glfw/DejaVuSans.ttf > tests/glfw/fonts.h
 	$(CC) -Iinclude $(shell pkg-config --cflags freetype2) -Isrc/backends/gl/include \
 		tests/glfw/main.c src/backends/gl/gl.c \
-		-Lbuild -Wl,-rpath,'$$ORIGIN/../../build' \
-		-lvdd -lglfw -o $@
+		-Lbuild \
+		-lvdd -lglfw -g -o $@

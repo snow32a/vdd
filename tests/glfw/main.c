@@ -197,7 +197,6 @@ int main(void) {
 	glfwSetScrollCallback(window, scroll_callback);
 
 	surface = VDD_CreateSurface(800, 600);
-	surface->Update = OnSurfaceRefresh;
 
 	if (surface) {
 		printf("Creating the surface, successful!\n");
@@ -205,12 +204,13 @@ int main(void) {
 		printf("Failure creating the surface!\n");
 		return -1;
 	}
+	surface->Update = OnSurfaceRefresh;
 
 	glViewport(0, 0, 800, 600);
 	VDD_Clear(surface, &(VDD_Color){40, 40, 40, 255});
 	font =
-		VDD_LoadFontFromBytes(dejavu_sans_bold_ttf, dejavu_sans_bold_ttf_len);
-	VDD_SetFontSize_Pt(font, 10, 96, 96);
+		VDD_LoadFontFromBytes(dejavusans, dejavusans_len);
+	VDD_SetFontSize_Px(font, 12);
 
 
 	RedrawBtn();
