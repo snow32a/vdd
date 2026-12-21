@@ -85,10 +85,9 @@ typedef struct {
 #define VDD_OP_DRAWPOLYGON 3
 #define VDD_OP_DRAWSPLINE 4
 #define VDD_OP_CLEAR 5
-#define VDD_OP_CREATEIMAGE 6
-#define VDD_OP_CREATEIMAGEFROMFILEBYTES 7
-#define VDD_OP_FREEIMAGE 8
-#define VDD_OP_DRAWTEXT 10
+#define VDD_OP_FREEIMAGE 6
+#define VDD_OP_DRAWTEXT 7
+#define VDD_OP_DRAWSURFACE 8
 
 typedef struct {
 	VDD_Rect rect;
@@ -103,10 +102,10 @@ typedef struct {
 	VDD_Color color;
 } VDD_Clear_Args;
 typedef struct {
-    char* str;
-    VDD_Font* font;
-    VDD_Rect rect;
-    VDD_TextStyle* style;
+	char* str;
+	VDD_Font* font;
+	VDD_Rect rect;
+	VDD_TextStyle* style;
 } VDD_DrawText_Args;
 
 typedef struct {
@@ -131,8 +130,13 @@ typedef struct {
 	void (*Destroy)(VDD_Surface* s);
 } VDD_Backend;
 
+// required for the fb0 logic in OpenGL
+typedef enum { VDD_SURFACE_MAIN, VDD_SURFACE_OFFSCREEN } VDD_SurfaceType;
+
 struct VDD_Surface {
+	VDD_SurfaceType type;
 	VDD_Backend* backend;
+	VDD_Color* init_buffer;
 	uint32_t w;
 	uint32_t h;
 	VDD_Op** PendingOPs;
@@ -143,3 +147,9 @@ struct VDD_Surface {
 	void* data4;
 	void (*Update)(VDD_Surface* s, VDD_Rect* rect);
 };
+typedef struct {
+	VDD_Surface* target;
+	VDD_Surface* src;
+	VDD_Rect src_rect;
+	VDD_Rect dest_rect;
+} VDD_BlitSurface_Args;

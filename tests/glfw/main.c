@@ -17,8 +17,8 @@ VDD_Surface* surface = NULL;
 VDD_Font* font = NULL;
 
 static const VDD_Rect button_rect = {60, 60, 120, 80};
-static bool button_hovered = false;
-static bool button_pressed = false;
+static int button_hovered = 0;
+static int button_pressed = 0;
 
 void OnSurfaceRefresh(VDD_Surface* surface, VDD_Rect* rect) {
 	glfwSwapBuffers(window);
@@ -128,7 +128,7 @@ void RedrawBtn(void) {
 					  .width = 1,
 					  .radius = {4, 4, 4, 4},
 					  .color = (VDD_Color){20, 20, 20, 255}},
-		&(VDD_Fill){.type = VDD_FILL_SOLID,
+		&(VDD_Fill){.type = VDD_FILL_LINEAR_GRADIENT,
 					.angle = 90.0f,
 					.colors = (VDD_Color[]){current_top, current_bottom},
 					.stops = (float[]){0.0f, 1.0f},
@@ -138,8 +138,6 @@ void RedrawBtn(void) {
 		surface, "Test Button", font, (VDD_Rect*)&button_rect,
 		&(VDD_TextStyle){.color = {255, 255, 255, 255},
 						 .align = VDD_VALIGN_CENTER | VDD_HALIGN_CENTER});
-
-	VDD_CommitSurface(surface);
 }
 void cursor_pos_callback(GLFWwindow* window, double xpos, double ypos) {
 
@@ -196,7 +194,7 @@ int main(void) {
 	glfwSetMouseButtonCallback(window, mouse_button_callback);
 	glfwSetScrollCallback(window, scroll_callback);
 
-	surface = VDD_CreateSurface(800, 600);
+	surface = VDD_CreateSurface(VDD_SURFACE_MAIN, 800, 600);
 
 	if (surface) {
 		printf("Creating the surface, successful!\n");
@@ -208,23 +206,40 @@ int main(void) {
 
 	glViewport(0, 0, 800, 600);
 	VDD_Clear(surface, &(VDD_Color){40, 40, 40, 255});
-	font =
-		VDD_LoadFontFromBytes(dejavusans, dejavusans_len);
+	font = VDD_LoadFontFromBytes(dejavusans, dejavusans_len);
 	VDD_SetFontSize_Px(font, 12);
 
 
 	RedrawBtn();
-	while (!glfwWindowShouldClose(window)) {
-		processInput(window);
-		bool animating = TickTransitions();
-		if (animating) {
-			glfwPollEvents();
-			VDD_Clear(surface, &(VDD_Color){40, 40, 40, 255});
-			RedrawBtn();
-		} else {
-			glfwWaitEvents();
-		}
-	}
+
+
+	VDD_Surface* offscreen_surface =
+		VDD_CreateSurface(VDD_SURFACE_OFFSCREEN, 320, 240);
+	VDD_Clear(offscreen_surface, &(VDD_Color){0, 0, 0, 255});
+
+	VDD_DrawRect(offscreen_surface, &(VDD_Rect){20, 20, 100, 80}, NULL,
+				 &(VDD_Fill){.type = VDD_FILL_SOLID,
+							 .colors = (VDD_Color[]){{255, 60, 60, 255}},
+							 .nColors = 1});
+
+	VDD_CommitSurface(offscreen_surface);
+
+while (!glfwWindowShouldClose(window)) {
+    glfwPollEvents();
+    processInput(window);
+
+    TickTransitions();
+
+    VDD_Clear(surface, &(VDD_Color){40, 40, 40, 255});
+
+    RedrawBtn();
+
+    VDD_BlitSurface(surface, offscreen_surface,
+                    &(VDD_Rect){20, 20, 100, 80},
+                    &(VDD_Rect){20, 160, 260, 120});
+
+    VDD_CommitSurface(surface);
+}
 	glfwTerminate();
 	return 0;
 }

@@ -1,4 +1,4 @@
-CFLAGS += -fPIC -Iinclude -Isrc/backends/gl/include -g $(shell pkg-config --cflags freetype2)
+CFLAGS += -fPIC -Iinclude -Isrc/backends/gl/include -g -O0 -fno-omit-frame-pointer -fsanitize=address,undefined $(shell pkg-config --cflags freetype2)
 LDFLAGS += -shared
 LDLIBS += -lGL -lm $(shell pkg-config --libs freetype2)
 
@@ -37,4 +37,5 @@ tests/glfw/glfw: build/libvdd.so tests/glfw/main.c
 	$(CC) -Iinclude $(shell pkg-config --cflags freetype2) -Isrc/backends/gl/include \
 		tests/glfw/main.c src/backends/gl/gl.c \
 		-Lbuild \
+		-g -O0 -fno-omit-frame-pointer -fsanitize=address,undefined \
 		-lvdd -lglfw -g -o $@

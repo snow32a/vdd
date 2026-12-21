@@ -266,6 +266,29 @@ int VDD_GL_Init(VDD_Surface* s) {
 	if (!gl)
 		return 0;
 
+	if (s->type == VDD_SURFACE_OFFSCREEN) {
+		glGenTextures(1, &gl->texture);
+		glBindTexture(GL_TEXTURE_2D, gl->texture);
+
+		glTexImage2D(
+			GL_TEXTURE_2D, 0, GL_RGBA8, s->w, s->h, 0, GL_RGBA,
+			GL_UNSIGNED_BYTE,
+			s->init_buffer); // init_buffer can be NULL but glTexImage2D
+							 // supports NULL here, so works as intended!
+
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+		glGenFramebuffers(1, &gl->framebuffer);
+		glBindFramebuffer(GL_FRAMEBUFFER, gl->framebuffer);
+
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+							   GL_TEXTURE_2D, gl->texture, 0);
+	} else if (s->type == VDD_SURFACE_MAIN) {
+		gl->framebuffer = 0;
+	}
+
+
 	glGenVertexArrays(1, &gl->vao);
 	glGenBuffers(1, &gl->vbo);
 
@@ -364,8 +387,36 @@ invalid:
 	*s += 1;
 	return 0xFFFD;
 }
+
+void VDD_GL_Destroy(VDD_Surface* s) {
+	if (!s || !s->data1)
+		return;
+
+	VDD_GLData* gl = s->data1;
+
+	glDeleteBuffers(1, &gl->vbo);
+	glDeleteVertexArrays(1, &gl->vao);
+
+	glDeleteBuffers(1, &gl->TextVBO);
+	glDeleteVertexArrays(1, &gl->TextVAO);
+
+	glDeleteProgram(gl->shaders[0]);
+	glDeleteProgram(gl->shaders[1]);
+
+	if (s->type == VDD_SURFACE_OFFSCREEN) {
+		glDeleteFramebuffers(1, &gl->framebuffer);
+		glDeleteTextures(1, &gl->texture);
+	}
+
+	free(gl);
+	s->data1 = NULL;
+}
+
 void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 	VDD_GLData* gl = s->data1;
+
+	glBindFramebuffer(GL_FRAMEBUFFER, gl->framebuffer);
+	glViewport(0, 0, s->w, s->h);
 
 	switch (op->endpoint) {
 	case VDD_OP_DRAWRECT: {
@@ -375,8 +426,7 @@ void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 		float y = args->rect.y;
 		float w = args->rect.w;
 		float h = args->rect.h;
-		int n = args->fill->nColors;
-
+		int n = args->fill->type == VDD_FILL_SOLID ? 1 : args->fill->nColors;
 		if (n < 1 || w <= 0 || h <= 0)
 			break;
 
@@ -384,14 +434,15 @@ void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 
 							x, y, x + w, y + h, x,	   y + h};
 
-		uint8_t colors[n][4];
+		unsigned char colors[n][4];
 		float offsets[n];
 		for (int i = 0; i < n; i++) {
 			colors[i][0] = args->fill->colors[i].r;
 			colors[i][1] = args->fill->colors[i].g;
 			colors[i][2] = args->fill->colors[i].b;
 			colors[i][3] = args->fill->colors[i].a;
-			offsets[i] = args->fill->stops[i];
+			offsets[i] =
+				(n > 1 && args->fill->stops) ? args->fill->stops[i] : 0.0f;
 		}
 
 		glUseProgram(gl->shaders[0]);
@@ -639,13 +690,42 @@ void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 
 		break;
 	}
+	case VDD_OP_DRAWSURFACE: {
+		VDD_BlitSurface_Args* args = op->arg;
+
+		if (args->src->backend == args->target->backend) {
+			VDD_GLData* src = args->src->data1;
+			VDD_GLData* dst = args->target->data1;
+
+			int src_y0 = args->src->h - args->src_rect.y - args->src_rect.h;
+			int src_y1 = args->src->h - args->src_rect.y;
+
+			int dst_y0 =
+				args->target->h - args->dest_rect.y - args->dest_rect.h;
+			int dst_y1 = args->target->h - args->dest_rect.y;
+
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, src->framebuffer);
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, dst->framebuffer);
+
+			glBlitFramebuffer(args->src_rect.x, src_y0,
+							  args->src_rect.x + args->src_rect.w, src_y1,
+
+							  args->dest_rect.x, dst_y0,
+							  args->dest_rect.x + args->dest_rect.w, dst_y1,
+
+							  GL_COLOR_BUFFER_BIT, GL_LINEAR);
+		} else {
+			// TODO cross-backend CPU buffer transfer
+		}
+		break;
+	}
 	}
 }
 
 const VDD_Backend GL_Backend = {
 	.score = 5,
 	.Init = VDD_GL_Init,
-	.Destroy = NULL,
+	.Destroy = VDD_GL_Destroy,
 	.Resize = NULL,
 	.Operation = VDD_GL_Operation,
 };

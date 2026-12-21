@@ -10,6 +10,9 @@ typedef struct {
     GLuint TextVAO;
     GLuint TextVBO;
 
+    GLuint framebuffer;
+    GLuint texture;
+
     GLuint shaders[20];
 
     GLint projectionLoc;

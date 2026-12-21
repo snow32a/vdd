@@ -10,14 +10,20 @@ void VDD_DrawText(VDD_Surface* surface, char* text, VDD_Font* font, VDD_Rect* re
 }
 
 void* VDD_DupDrawTextArgs(void* in){
-    VDD_DrawText_Args* heaparg = malloc(sizeof(VDD_DrawText_Args));
-    *heaparg=*(VDD_DrawText_Args*)in;
-    heaparg->str = strdup(heaparg->str);
+    VDD_DrawText_Args* src = in;
+    VDD_DrawText_Args* heaparg = malloc(sizeof *heaparg);
+    *heaparg = *src;
+    heaparg->str = strdup(src->str);
+    heaparg->style = malloc(sizeof *heaparg->style);
+    *heaparg->style = *src->style;
     return heaparg;
 }
+
 void VDD_FreeDrawTextArgs(void* in){
-    free(((VDD_DrawText_Args*)in)->str);
-    free(in);
+    VDD_DrawText_Args* a = in;
+    free(a->str);
+    free(a->style);
+    free(a);
 }
 
 __attribute__((constructor)) void Register_VDD_VDD_DrawText(){
