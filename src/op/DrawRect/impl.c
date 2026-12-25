@@ -1,4 +1,4 @@
-#include <vdd.h>
+#include <vdd/vdd.h>
 #include <stdlib.h>
 void VDD_DrawRect(VDD_Surface* surface, VDD_Rect* rect, VDD_Border* border,
 				  VDD_Fill* fill) {

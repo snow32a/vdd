@@ -13,7 +13,7 @@ build/libvdd.so: $(SRC)
 PREFIX ?= /usr
 DESTDIR ?=
 
-INCLUDEDIR := $(PREFIX)/include/vdd
+INCLUDEDIR := $(PREFIX)/include
 LIBDIR := $(PREFIX)/lib
 
 install: build/libvdd.so

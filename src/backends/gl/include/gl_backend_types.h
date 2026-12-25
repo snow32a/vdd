@@ -1,7 +1,7 @@
 #pragma once
 
 #include <glad/gl.h>
-#include <vdd.h>
+#include <vdd/vdd.h>
 
 typedef struct {
     GLuint vao;

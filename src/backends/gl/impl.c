@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <gl_backend_types.h>
 #include <glad/gl.h>
-#include <vdd.h>
+#include <vdd/vdd.h>
 #include <stdio.h>
 #include <math.h>
 static VDD_FontAtlas* FontAtlas = NULL;

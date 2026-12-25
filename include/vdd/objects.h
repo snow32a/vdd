@@ -1,5 +1,5 @@
 #pragma once
-#include <vdd.h>
+#include <vdd/vdd.h>
 VDD_TextStyle* VDD_DupTextStyle(VDD_TextStyle* in);
 
 VDD_Border* VDD_DupBorderObject(VDD_Border* in);

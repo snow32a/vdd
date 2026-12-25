@@ -1,4 +1,4 @@
-#include <vdd.h>
+#include <vdd/vdd.h>
 #include <stdlib.h>
 #include <string.h>
 VDD_Image* VDD_DupImageObject(VDD_Image* image){

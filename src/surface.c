@@ -1,4 +1,4 @@
-#include <vdd.h>
+#include <vdd/vdd.h>
 #include <stdlib.h>
 VDD_Surface* VDD_CreateSurface(VDD_SurfaceType type, int init_w, int init_h) {
 	if (!nBackends) {

@@ -1,4 +1,5 @@
-#include <types.h>
+#pragma once
+#include <vdd/types.h>
 // Any helpers of an OP gets put here
 void VDD_DrawRect(VDD_Surface* surface, VDD_Rect* rect, VDD_Border* border,
 				  VDD_Fill* fill);

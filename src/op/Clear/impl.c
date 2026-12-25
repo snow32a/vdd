@@ -1,4 +1,4 @@
-#include <vdd.h>
+#include <vdd/vdd.h>
 #include <stdlib.h>
 
 void VDD_Clear(VDD_Surface* surface, VDD_Color* color){

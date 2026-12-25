@@ -1,4 +1,4 @@
-#include <vdd.h>
+#include <vdd/vdd.h>
 #include <stdlib.h>
 void VDD_DrawText(VDD_Surface* surface, char* text, VDD_Font* font, VDD_Rect* rect, VDD_TextStyle* style) {
 	if (!surface || !text || !font || !style)

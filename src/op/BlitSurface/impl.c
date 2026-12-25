@@ -1,4 +1,4 @@
-#include <vdd.h>
+#include <vdd/vdd.h>
 #include <stdlib.h>
 void VDD_BlitSurface(VDD_Surface* target, VDD_Surface* src, VDD_Rect* src_rect, VDD_Rect* dest_rect) {
 	if (!target || !src)

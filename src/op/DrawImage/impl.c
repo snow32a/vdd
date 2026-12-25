@@ -1,4 +1,4 @@
-#include <vdd.h>
+#include <vdd/vdd.h>
 #include <stdlib.h>
 void VDD_DrawImage(VDD_Surface* target, VDD_Image* src, VDD_Rect* dest_rect) {
 	if (!target || !src)

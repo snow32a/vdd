@@ -1,6 +1,6 @@
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
-#include <vdd.h>
+#include <vdd/vdd.h>
 #include <stdio.h>
 #include <stdbool.h>
 #include "fonts.h"

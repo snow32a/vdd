@@ -1,4 +1,4 @@
-#include <vdd.h>
+#include <vdd/vdd.h>
 static FT_Library global_freetype = NULL;
 
 VDD_Font* VDD_LoadFontFromBytes(unsigned char* data, uint32_t size){
