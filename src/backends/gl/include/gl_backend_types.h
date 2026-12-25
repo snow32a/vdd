@@ -17,6 +17,11 @@ typedef struct {
 
     GLint projectionLoc;
     GLint colorLoc;
+
+
+	GLuint TempTexture;
+	unsigned int TempWidth;
+	unsigned int TempHeight;
 } VDD_GLData;
 
 typedef struct {

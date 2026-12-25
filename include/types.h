@@ -85,7 +85,7 @@ typedef struct {
 #define VDD_OP_DRAWPOLYGON 3
 #define VDD_OP_DRAWSPLINE 4
 #define VDD_OP_CLEAR 5
-#define VDD_OP_FREEIMAGE 6
+#define VDD_OP_DRAWIMAGE 6
 #define VDD_OP_DRAWTEXT 7
 #define VDD_OP_DRAWSURFACE 8
 
@@ -153,3 +153,8 @@ typedef struct {
 	VDD_Rect src_rect;
 	VDD_Rect dest_rect;
 } VDD_BlitSurface_Args;
+typedef struct {
+	VDD_Surface* target;
+	VDD_Image* src;
+	VDD_Rect dest_rect;
+} VDD_DrawImage_Args;

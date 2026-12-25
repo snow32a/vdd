@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include "fonts.h"
+#include <math.h>
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void cursor_pos_callback(GLFWwindow* window, double xpos, double ypos);
@@ -215,31 +216,77 @@ int main(void) {
 
 	VDD_Surface* offscreen_surface =
 		VDD_CreateSurface(VDD_SURFACE_OFFSCREEN, 320, 240);
-	VDD_Clear(offscreen_surface, &(VDD_Color){0, 0, 0, 255});
 
-	VDD_DrawRect(offscreen_surface, &(VDD_Rect){20, 20, 100, 80}, NULL,
-				 &(VDD_Fill){.type = VDD_FILL_SOLID,
-							 .colors = (VDD_Color[]){{255, 60, 60, 255}},
-							 .nColors = 1});
+	int blit_h_timer = 0;
+	while (!glfwWindowShouldClose(window)) {
+		glfwPollEvents();
+		processInput(window);
 
-	VDD_CommitSurface(offscreen_surface);
+		TickTransitions();
 
-while (!glfwWindowShouldClose(window)) {
-    glfwPollEvents();
-    processInput(window);
+		VDD_Clear(surface, &(VDD_Color){40, 40, 40, 255});
 
-    TickTransitions();
+		RedrawBtn();
 
-    VDD_Clear(surface, &(VDD_Color){40, 40, 40, 255});
+		blit_h_timer++;
 
-    RedrawBtn();
+		VDD_Clear(offscreen_surface, &(VDD_Color){0, 0, 0, 255});
 
-    VDD_BlitSurface(surface, offscreen_surface,
-                    &(VDD_Rect){20, 20, 100, 80},
-                    &(VDD_Rect){20, 160, 260, 120});
+		VDD_DrawRect(
+			offscreen_surface,
+			&(VDD_Rect){20 + sin((float)blit_h_timer / 8) * 20,
+						20 + sin((float)blit_h_timer / 8) * 20, 100, 80},
+			NULL,
+			&(VDD_Fill){
+				.type = VDD_FILL_SOLID,
+				.colors =
+					(VDD_Color[]){
+						{0, 0, ((sin((float)blit_h_timer / 50) + 1) / 2) * 255,
+						 255}},
+				.nColors = 1});
+		VDD_DrawRect(
+			offscreen_surface,
+			&(VDD_Rect){40 + cos((float)blit_h_timer / 8) * 20,
+						40 - cos((float)blit_h_timer / 8) * 20, 100, 80},
+			NULL,
+			&(VDD_Fill){
+				.type = VDD_FILL_SOLID,
+				.colors =
+					(VDD_Color[]){
+						{0, ((cos((float)blit_h_timer / 50) + 1) / 2) * 255, 0,
+						 255}},
+				.nColors = 1});
 
-    VDD_CommitSurface(surface);
-}
+		VDD_DrawRect(
+			offscreen_surface,
+			&(VDD_Rect){60 + sin((float)blit_h_timer / 8) * 20,
+						60 + sin((float)blit_h_timer / 8) * 20, 100, 80},
+			NULL,
+			&(VDD_Fill){.type = VDD_FILL_SOLID,
+						.colors = (VDD_Color[]){{blit_h_timer, 0, 0, 255}},
+						.nColors = 1});
+		VDD_CommitSurface(offscreen_surface);
+
+
+
+		// these blits also test what the backend does upon out-of-bounds blits, these go out of bounds
+		VDD_BlitSurface(surface, offscreen_surface,
+						&(VDD_Rect){0 + cos((float)blit_h_timer / 20) * 20,
+									0 + sin((float)blit_h_timer / 20) * 20, 320,
+									240},
+						&(VDD_Rect){20, 160,
+									260 + cos((float)blit_h_timer / 20) * 20 -
+										cos((float)blit_h_timer / 20) * 20,
+									120 + sin((float)blit_h_timer / 20) * 20});
+		VDD_BlitSurface(
+			surface, offscreen_surface,
+			&(VDD_Rect){0 + sin((float)blit_h_timer / 20) * 20,
+						0 + cos((float)blit_h_timer / 20) * 20, 320, 240},
+			&(VDD_Rect){20, 160 + 240, 260 + sin((float)blit_h_timer / 20) * 20,
+						120 + cos((float)blit_h_timer / 20) * 20});
+
+		VDD_CommitSurface(surface);
+	}
 	glfwTerminate();
 	return 0;
 }

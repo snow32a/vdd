@@ -15,6 +15,11 @@ VDD_Font* VDD_LoadFontFromBytes(unsigned char* data, uint32_t size){
     return ret;
 }
 
+void VDD_FreeFont(VDD_Font* in) {
+    FT_Done_Face(in->face);
+    free(in);
+}
+
 void VDD_SetFontSize_Px(VDD_Font* font, int px){
     FT_Set_Pixel_Sizes(font->face,0,px);
 }

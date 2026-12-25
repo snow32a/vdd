@@ -34,7 +34,7 @@ clean:
 # Tests
 tests/glfw/glfw: build/libvdd.so tests/glfw/main.c
 	xxd -i -n dejavusans tests/glfw/DejaVuSans.ttf > tests/glfw/fonts.h
-	$(CC) -Iinclude $(shell pkg-config --cflags freetype2) -Isrc/backends/gl/include \
+	$(CC) -Iinclude $(shell pkg-config --cflags freetype2) -lm -Isrc/backends/gl/include \
 		tests/glfw/main.c src/backends/gl/gl.c \
 		-Lbuild \
 		-g -O0 -fno-omit-frame-pointer -fsanitize=address,undefined \

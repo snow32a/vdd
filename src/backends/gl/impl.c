@@ -260,6 +260,54 @@ static GLuint CreateTextShaderProgram(void) {
 	return program;
 }
 
+static GLuint CreateImageShaderProgram(void) {
+	const char* vs = "#version 330 core\n"
+					 "layout(location = 0) in vec2 aPos;\n"
+					 "layout(location = 1) in vec2 aUV;\n"
+					 "uniform vec2 uResolution;\n"
+					 "out vec2 vUV;\n"
+					 "void main() {\n"
+					 "    vec2 pos = (aPos / uResolution) * 2.0 - 1.0;\n"
+					 "    pos.y = -pos.y;\n"
+					 "    gl_Position = vec4(pos, 0.0, 1.0);\n"
+					 "    vUV = aUV;\n"
+					 "}\n";
+
+	const char* fs = "#version 330 core\n"
+					 "in vec2 vUV;\n"
+					 "out vec4 FragColor;\n"
+					 "uniform sampler2D src;\n"
+					 "void main() {\n"
+					 "    FragColor = texture(src, vUV);\n"
+					 "}\n";
+
+	GLuint vert = CompileShader(GL_VERTEX_SHADER, vs);
+	GLuint frag = CompileShader(GL_FRAGMENT_SHADER, fs);
+	if (!vert || !frag) {
+		glDeleteShader(vert);
+		glDeleteShader(frag);
+		return 0;
+	}
+
+	GLuint program = glCreateProgram();
+	glAttachShader(program, vert);
+	glAttachShader(program, frag);
+	glLinkProgram(program);
+
+	GLint success;
+	glGetProgramiv(program, GL_LINK_STATUS, &success);
+	glDeleteShader(vert);
+	glDeleteShader(frag);
+
+	if (!success) {
+		char log[512];
+		glGetProgramInfoLog(program, sizeof(log), NULL, log);
+		fprintf(stderr, "Text program linking failed:\n%s\n", log);
+		glDeleteProgram(program);
+		return 0;
+	}
+	return program;
+}
 
 int VDD_GL_Init(VDD_Surface* s) {
 	VDD_GLData* gl = calloc(1, sizeof(*gl));
@@ -288,6 +336,13 @@ int VDD_GL_Init(VDD_Surface* s) {
 		gl->framebuffer = 0;
 	}
 
+	glGenTextures(1, &gl->TempTexture);
+	glBindTexture(GL_TEXTURE_2D, gl->TempTexture);
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
 	glGenVertexArrays(1, &gl->vao);
 	glGenBuffers(1, &gl->vbo);
@@ -303,6 +358,7 @@ int VDD_GL_Init(VDD_Surface* s) {
 
 	gl->shaders[0] = CreateRectShaderProgram();
 	gl->shaders[1] = CreateTextShaderProgram();
+	gl->shaders[2] = CreateImageShaderProgram();
 
 	if (!gl->shaders[0] || !gl->shaders[1]) {
 		glDeleteBuffers(1, &gl->vbo);
@@ -717,6 +773,52 @@ void VDD_GL_Operation(VDD_Surface* s, VDD_Op* op) {
 		} else {
 			// TODO cross-backend CPU buffer transfer
 		}
+		break;
+	}
+	case VDD_OP_DRAWIMAGE: {
+		VDD_DrawImage_Args* args = op->arg;
+
+		if (!args->src || !args->src->buffer || !args->src->width ||
+			!args->src->height || args->dest_rect.w <= 0 ||
+			args->dest_rect.h <= 0)
+			break;
+
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, gl->TempTexture);
+
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, args->src->width,
+					 args->src->height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+					 args->src->buffer);
+
+		float x = args->dest_rect.x;
+		float y = args->dest_rect.y;
+		float w = args->dest_rect.w;
+		float h = args->dest_rect.h;
+
+		float quad[24] = {x,	y,	  0.0f,	 0.0f,	x + w, y,
+						  1.0f, 0.0f, x + w, y + h, 1.0f,  1.0f,
+
+						  x,	y,	  0.0f,	 0.0f,	x + w, y + h,
+						  1.0f, 1.0f, x,	 y + h, 0.0f,  1.0f};
+
+		glUseProgram(gl->shaders[2]);
+
+		glBindVertexArray(gl->TextVAO);
+		glBindBuffer(GL_ARRAY_BUFFER, gl->TextVBO);
+
+		glBufferData(GL_ARRAY_BUFFER, sizeof(quad), quad, GL_STREAM_DRAW);
+
+		glUniform1i(glGetUniformLocation(gl->shaders[2], "src"), 0);
+
+		glUniform2f(glGetUniformLocation(gl->shaders[2], "uResolution"),
+					(float)s->w, (float)s->h);
+
+		glEnable(GL_BLEND);
+		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE,
+							GL_ONE_MINUS_SRC_ALPHA);
+
+		glDrawArrays(GL_TRIANGLES, 0, 6);
+
 		break;
 	}
 	}
