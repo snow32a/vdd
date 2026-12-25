@@ -19,8 +19,8 @@ LIBDIR := $(PREFIX)/lib
 install: build/libvdd.so
 	install -Dm755 build/libvdd.so \
 	    $(DESTDIR)$(LIBDIR)/libvdd.so
-	install -Dm644 include/vdd.h \
-	    $(DESTDIR)$(INCLUDEDIR)/vdd.h
+	install -Dm644 include/vdd/*.h \
+		$(DESTDIR)$(INCLUDEDIR)/vdd/
 
 uninstall:
 	rm -f $(DESTDIR)$(LIBDIR)/libvdd.so
